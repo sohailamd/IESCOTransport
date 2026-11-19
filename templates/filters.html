@@ -1,0 +1,8 @@
+{% load office_tree %}
+<label>Office<select name="office" data-office-typeahead><option value="">All offices</option>{% for node in offices|hierarchical_offices %}<option value="{{ node.office.pk }}" data-office-parent="{{ node.office.parent_id|default_if_none:'' }}" data-office-type="{{ node.office.office_type }}" title="{{ node.trail }} ({{ node.office.code }})" {% if request.GET.office == node.office.pk|stringformat:"s" %}selected{% endif %}>{{ node.indent }}{{ node.branch }}{{ node.office.name }} ({{ node.office.office_type }})</option>{% endfor %}</select></label><div class="status-filter"><span>Status</span><details>
+<summary>{% if selected_statuses %}{{ selected_statuses|length }} selected{% else %}All statuses{% endif %}</summary>
+<fieldset><legend>Vehicle statuses</legend>{% for value, label in statuses %}
+<label><input type="checkbox" name="status" value="{{ value }}"{% if value in selected_statuses %} checked{% endif %}>{{ label }}</label>
+{% endfor %}<small>Clear all selections to include every status.</small></fieldset>
+</details></div>
+{% include "purpose_filter.html" %}

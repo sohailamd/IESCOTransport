@@ -1,0 +1,22 @@
+{% load l10n %}
+<section class="panel vehicle-odometer" aria-labelledby="odometer-title">
+<h2 id="odometer-title">Total kilometres</h2>
+<div class="odometer-dial">
+<svg viewBox="0 0 240 130" aria-hidden="true" focusable="false">
+  <path class="odometer-track" d="M 20 113 A 100 100 0 0 1 220 113"/>
+  {% if item.odometer_km %}
+  <path class="odometer-fill" d="M 20 113 A 100 100 0 0 1 220 113" pathLength="100" stroke-dasharray="{{ gauge_progress|unlocalize }} 100"/>
+  {% endif %}
+  {% for angle in gauge_ticks %}
+  <path class="odometer-tick" d="M 120 37 V 47" transform="rotate({{ angle|unlocalize }} 120 113)"/>
+  {% endfor %}
+  <path class="odometer-needle" d="M 116 113 L 120 33 L 124 113 Z" transform="rotate({{ gauge_angle|unlocalize }} 120 113)"/>
+  <circle class="odometer-needle" cx="120" cy="113" r="7"/>
+</svg>
+<div class="odometer-scale"><span>0</span><span>{{ gauge_max|localize }} km</span></div>
+<p class="odometer-reading">{{ item.odometer_km|localize }} <span>km</span></p>
+</div>
+<dl class="details odometer-specs">
+{% for label, value in gauge_specs %}<div><dt>{{ label }}</dt><dd>{{ value|default_if_none:"—" }}</dd></div>{% endfor %}
+</dl>
+</section>

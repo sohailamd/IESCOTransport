@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><h1>{{ title }}</h1><a class="button" href="{% url 'vehicle_list' %}">Back to vehicle register</a></div>
+<section class="panel">
+<form class="filters" method="get">
+<label>Search<input name="q" value="{{ request.GET.q }}" placeholder="Registration, make or assignee"></label>
+{% include "filters.html" %}<button>Apply filters</button>
+</form>
+</section>
+<form class="panel field-stack" method="post" data-confirm="Apply the checked changes to these vehicles?">
+{% csrf_token %}
+{% for error in errors %}<p class="notice error" role="alert">{{ error }}</p>{% endfor %}
+<h2>Changes to apply</h2>
+<p>Check each field you want to update. A checked optional field with an empty value clears that field.</p>
+<div class="form-grid">
+{% for field, enabled in fields %}
+<div class="field"><label><span><input type="checkbox" name="apply" value="{{ field.name }}" {% if enabled %}checked{% endif %}> Update {{ field.label }}</span></label>
+{{ field.label_tag }}{{ field }}</div>
+{% endfor %}
+</div>
+<label>Vehicles to update<select name="scope">
+<option value="selected">Checked vehicles only</option>
+<option value="matching" {% if request.POST.scope == "matching" %}selected{% endif %}>All matching vehicles ({{ vehicles|length }})</option>
+</select></label>
+<div class="table-scroll">
+<table><thead><tr><th>Select</th><th>Registration</th><th>Vehicle</th><th>Purpose of use</th><th>Office</th><th>Status</th></tr></thead>
+<tbody>{% for vehicle in vehicles %}{% with key=vehicle.pk|stringformat:"s" %}
+<tr><td><input type="checkbox" name="vehicle" value="{{ key }}" aria-label="Select {{ vehicle.registration_no }}" {% if key in selected %}checked{% endif %}></td>
+<td>{{ vehicle.registration_no }}{% include "registration_year.html" %}</td><td>{{ vehicle.make }} {{ vehicle.model }}</td><td>{{ vehicle.purpose_of_use|default:"&#8212;" }}</td><td>{{ vehicle.office.name }}</td><td>{{ vehicle.status }}</td></tr>
+{% endwith %}{% empty %}<tr><td colspan="6">No matching vehicles.</td></tr>{% endfor %}</tbody></table>
+</div>
+<div><button type="submit" class="primary">Apply bulk changes</button></div>
+</form>
+{% endblock %}

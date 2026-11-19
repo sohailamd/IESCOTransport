@@ -1,0 +1,10 @@
+<details class="office-export vehicle-download">
+<summary>{{ download_label|default:"Download vehicle register" }}</summary>
+<form id="vehicle-download" method="post" class="field-stack">
+{% csrf_token %}
+<label>Vehicles to include<select name="scope"><option value="matching">All matching vehicles</option><option value="selected">Checked vehicles on this page</option></select></label>
+<fieldset><legend>Columns to include</legend><div class="office-columns">
+{% for key, label in export_columns.items %}<label><input type="checkbox" name="column" value="{{ key }}" {% if key in export_defaults %}checked{% endif %}> {{ label }}</label>{% endfor %}
+</div></fieldset>
+<div class="actions"><button name="format" value="pdf">Download PDF</button><button name="format" value="xlsx">Download Excel</button><button name="format" value="csv">Download CSV</button></div>
+</form></details>

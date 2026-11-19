@@ -1,0 +1,17 @@
+{% load l10n %}
+<section class="panel field-stack" id="vehicle-options">
+<h2>Dropdown options</h2>
+<p class="muted">Counts show current vehicles. Delete removes an option from future selections and preserves existing records.</p>
+<form method="post" action="{% url 'setup' %}" class="filters" data-vehicle-options>
+{% csrf_token %}<input type="hidden" name="action" value="vehicle_option"><input type="hidden" name="option_original">
+<label>Field<select name="option_field">{% for key, label, values in vehicle_options %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>New option<input name="option_value" required></label>
+<button type="submit" class="primary">Add option</button><button type="button" data-cancel-option hidden>Cancel edit</button>
+</form>
+<p data-option-feedback role="status" aria-live="polite" hidden></p>
+{% for key, label, values in vehicle_options %}
+<details data-option-list="{{ key }}" data-label="{{ label }}"><summary>{{ label }} ({{ values|length }})</summary>
+<ul>{% for value, count in values %}<li>{{ value|unlocalize }} <span class="muted">— {{ count }} vehicle{{ count|pluralize }}</span> <button type="button" data-edit-option="{{ value|unlocalize }}">Edit</button> <button type="button" data-delete-option="{{ value|unlocalize }}">Delete</button></li>{% empty %}<li>No options yet.</li>{% endfor %}</ul>
+</details>
+{% endfor %}
+</section>

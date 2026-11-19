@@ -1,0 +1,7 @@
+<nav class="actions" aria-label="Vehicle actions">
+{% for key, label in vehicle_actions %}
+{% if request.fleet_can_edit or key == "fuel" or key == "inspection" %}
+<a class="{% if key == active_vehicle_action %}primary{% else %}button{% endif %}" href="{% url 'vehicle_action' item.pk key %}"{% if key == active_vehicle_action %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endif %}
+{% endfor %}
+</nav>

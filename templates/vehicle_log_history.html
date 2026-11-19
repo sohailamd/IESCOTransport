@@ -1,0 +1,26 @@
+{% load system_dates %}
+{% load currency %}
+<section class="panel">
+{% if active_vehicle_action == "fuel" %}
+<h2>Fuel and kilometre history</h2>
+<p>Total kilometres: {{ item.odometer_km }} km</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Date</th><th>Kilometres added</th><th>Total kilometres (km)</th><th>Fuel (litres)</th><th>Fuel cost (PKR)</th><th>Notes</th>{% if request.fleet_can_edit %}<th>Actions</th>{% endif %}</tr></thead>
+<tbody>{% for record in log_records %}
+<tr><td>{{ record.recorded_on|system_date }}</td><td>{{ record.distance_km|default_if_none:"—" }}</td><td>{{ record.odometer_km }}</td>
+<td>{{ record.litres|default_if_none:"—" }}</td><td>{{ record.fuel_cost|money }}</td>
+<td>{{ record.notes|default:"—"|linebreaksbr }}</td>{% if request.fleet_can_edit %}<td><a class="button" href="?edit={{ record.pk }}">Edit</a></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="{% if request.fleet_can_edit %}7{% else %}6{% endif %}">No fuel or kilometre entries yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<h2>Inspection history</h2>
+{% for record in log_records %}
+<article class="panel">
+<h3>{{ record.inspected_on|system_date }} · {{ record.get_outcome_display }}</h3>
+<p>{{ record.inspector }} · {{ record.location }}{% if record.odometer_km is not None %} · {{ record.odometer_km }} km{% endif %}</p>
+<p>{{ record.notes|linebreaksbr }}</p>
+<div class="photo-list">{% for photo in record.photos.all %}<img src="{% url 'attachment' photo.pk %}" alt="{{ photo.label }}" loading="lazy">{% empty %}<p class="muted">No photos attached.</p>{% endfor %}</div>
+</article>
+{% empty %}<p>No inspections recorded yet.</p>{% endfor %}
+{% endif %}
+</section>

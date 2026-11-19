@@ -1,0 +1,84 @@
+{% extends "base.html" %}{% load system_dates %}{% load l10n %}{% load currency %}{% block content %}
+<div class="heading"><div><p class="eyebrow">{{ today|system_date }}</p><h1>Fleet overview</h1><p class="muted">Vehicle availability, fuel, inspections, transfers and deadlines.</p></div><div class="actions"><a class="button" href="{% url 'reports' %}">Reports</a>{% if request.fleet_can_edit %}<a class="primary" href="{% url 'vehicle_new' %}"><span aria-hidden="true">＋</span> Register vehicle</a>{% endif %}</div></div>
+<div class="dashboard-layout-controls" data-layout-controls hidden><button type="button" data-reset-dashboard>Reset layout</button><button class="primary" type="button" data-finish-dashboard>Done editing</button></div>
+<div class="dashboard-grid dashboard-layout" data-dashboard-layout="panels">
+<section class="dashboard-wide" data-dashboard-box="totals" aria-label="Fleet totals">
+<div class="metrics" data-dashboard-layout="metrics">
+<article class="metric" data-dashboard-box="vehicles"><div>Total vehicles <span>▤</span></div><strong data-count-up="{{ total|unlocalize }}">{{ total }}</strong><a href="{% url 'vehicle_list' %}">View register →</a></article>
+<article class="metric" data-dashboard-box="on-road"><div>On road <span>↗</span></div><strong data-count-up="{{ available|unlocalize }}">{{ available }}</strong><a href="{% url 'vehicle_list' %}?status=On+Road">View available →</a></article>
+<article class="metric" data-dashboard-box="transit"><div>In transit <span>⇄</span></div><strong data-count-up="{{ transit|unlocalize }}">{{ transit }}</strong><a href="{% url 'transfers' %}">View movements →</a></article>
+<article class="metric" data-dashboard-box="offices"><div>Active offices <span>▦</span></div><strong data-count-up="{{ offices|unlocalize }}">{{ offices }}</strong><a href="{% url 'offices' %}">View hierarchy →</a></article>
+<article class="metric" data-dashboard-box="off-road"><div>Off road</div><strong data-count-up="{{ off_road|unlocalize }}">{{ off_road }}</strong><a href="{% url 'vehicle_list' %}?status=Off+Road">View vehicles →</a></article>
+<article class="metric" data-dashboard-box="maintenance"><div>Maintenance or repair</div><strong data-count-up="{{ maintenance|unlocalize }}">{{ maintenance }}</strong><a href="#fleet-status">View status breakdown →</a></article>
+<article class="metric" data-dashboard-box="registered"><div>Registered vehicles</div><strong data-count-up="{{ registered|unlocalize }}">{{ registered }}</strong><a href="#registration-overview">View registrations by city →</a></article>
+<article class="metric" data-dashboard-box="overdue"><div>Overdue reminders</div><strong data-count-up="{{ overdue|unlocalize }}">{{ overdue }}</strong><a href="{% url 'reminders' %}">View reminders →</a></article>
+</div></section>
+<section class="panel" data-dashboard-box="status" id="fleet-status"><div class="section-head"><div><h2>Fleet by status</h2><p class="muted">Share of registered vehicles</p></div><a class="button" href="{% url 'reports' %}?kind=status">Status report</a></div>
+{% if groups %}<div class="bars">{% for group in groups %}<a href="{% url 'vehicle_list' %}?status={{ group.status|urlencode }}"><span class="pill vehicle-status status-{{ group.status|slugify }}">{{ group.status }}</span><progress value="{{ group.percent }}" max="100">{{ group.percent }}%</progress><b data-count-up="{{ group.total|unlocalize }}">{{ group.total }}</b></a>{% endfor %}</div>
+{% else %}<div class="empty-chart"><span aria-hidden="true">▥</span><b>No vehicles registered</b><p>Add an office and register a vehicle to populate this chart.</p>{% if request.fleet_can_edit %}<a class="button" href="{% url 'office_new' %}">Add office</a>{% endif %}</div>{% endif %}
+</section>
+<section class="panel" data-dashboard-box="reminders"><div class="section-head"><div><h2>Reminders <span class="count" data-count-up="{{ reminder_count|unlocalize }}">{{ reminder_count }}</span></h2><p class="muted">Upcoming and overdue items</p></div><a class="text-link" href="{% url 'reminders' %}">View all →</a></div>
+<div class="reminder-list">{% for row in reminders %}<a href="{% url 'vehicle' row.vehicle.pk %}"><span><b>{{ row.title }}</b><small>{{ row.vehicle.registration_no }}</small></span><span class="pill {% if row.due_date < today %}danger{% elif row.soon %}orange{% endif %}">{{ row.due_date|system_date }}</span></a>{% empty %}<div class="empty-chart compact"><span aria-hidden="true">◷</span><b>No outstanding reminders</b></div>{% endfor %}</div>
+</section>
+<section class="panel" data-dashboard-box="registration" id="registration-overview">
+<div class="section-head"><h2>Vehicle registrations</h2></div>
+<dl class="details dashboard-summary">
+<div><dt>Registered</dt><dd><a href="{% url 'vehicle_list' %}?registration_status=registered" data-count-up="{{ registered|unlocalize }}">{{ registered }}</a></dd></div>
+<div><dt>Unregistered</dt><dd><a href="{% url 'vehicle_list' %}?registration_status=unregistered" data-count-up="{{ unregistered|unlocalize }}">{{ unregistered }}</a></dd></div>
+<div><dt>Applied for registration</dt><dd><a href="{% url 'vehicle_list' %}?registration_status=applied" data-count-up="{{ registration_applied|unlocalize }}">{{ registration_applied }}</a></dd></div>
+</dl>
+<h3>Registered vehicles by city</h3>
+<ul class="dashboard-ranking">{% for city in registered_by_city %}
+<li><a href="{% url 'vehicle_list' %}?registration_status=registered&amp;registration_city={{ city.registration_city|urlencode }}"><span>{{ city.registration_city|default:"City not recorded" }}</span><strong data-count-up="{{ city.total|unlocalize }}">{{ city.total }}</strong></a></li>
+{% empty %}<li>No registered vehicles.</li>{% endfor %}</ul>
+</section>
+<section class="panel" data-dashboard-box="recent-status">
+<div class="section-head"><h2>Recent status changes</h2></div>
+<div class="reminder-list">{% for row in recent_status %}
+<a href="{% if request.fleet_can_edit %}{% url 'vehicle_action' row.vehicle_id 'status' %}{% else %}{% url 'vehicle' row.vehicle_id %}{% endif %}"><span><b>{{ row.vehicle.registration_no }}</b>{% include "registration_year.html" with vehicle=row.vehicle %}<small>{{ row.changed_on|system_date }}{% if row.office_name %} · {{ row.office_name }}{% endif %}</small></span><span class="pill vehicle-status status-{{ row.status|slugify }}">{{ row.status }}</span></a>
+{% empty %}<p class="muted">No status changes recorded.</p>{% endfor %}</div>
+</section>
+
+<section class="panel" data-dashboard-box="fuel">
+<div class="section-head"><div><h2>Fuel and kilometres</h2><p class="muted">{{ today|date:"F Y" }} totals</p></div></div>
+<dl class="details dashboard-summary">
+<div><dt>Fuel purchased</dt><dd>{{ fuel_totals.litres|default_if_none:"0" }} L</dd></div>
+<div><dt>Fuel cost</dt><dd>PKR {{ fuel_totals.cost|default_if_none:0|money }}</dd></div>
+<div><dt>Distance logged</dt><dd>{{ fuel_totals.distance|default_if_none:"0" }} km</dd></div>
+</dl>
+<h3>Recent fuel entries</h3>
+<div class="reminder-list">{% for row in recent_fuel %}
+<a href="{% url 'vehicle_action' row.vehicle_id 'fuel' %}"><span><b>{{ row.vehicle.registration_no }}</b>{% include "registration_year.html" with vehicle=row.vehicle %}<small>{{ row.recorded_on|system_date }}</small></span><span>{% if row.litres is not None %}{{ row.litres }} L{% else %}{{ row.distance_km|default_if_none:"0" }} km added{% endif %}</span></a>
+{% empty %}<p class="muted">No fuel or kilometre entries recorded.</p>{% endfor %}</div>
+</section>
+<section class="panel" data-dashboard-box="inspections">
+<div class="section-head"><div><h2>Inspections</h2><p class="muted"><span data-count-up="{{ inspection_count|unlocalize }}">{{ inspection_count }}</span> recorded this month</p></div></div>
+<div class="reminder-list">{% for row in recent_inspections %}
+<a href="{% url 'vehicle_action' row.vehicle_id 'inspection' %}"><span><b>{{ row.vehicle.registration_no }}</b>{% include "registration_year.html" with vehicle=row.vehicle %}<small>{{ row.inspected_on|system_date }} · {{ row.location }}</small></span><span class="pill {% if row.outcome == 'unsafe' %}danger{% elif row.outcome == 'follow_up' %}orange{% endif %}">{{ row.get_outcome_display }}</span></a>
+{% empty %}<p class="muted">No inspections recorded.</p>{% endfor %}</div>
+</section>
+
+<section class="panel" data-dashboard-box="office">
+<div class="section-head"><div><h2>Fleet by office</h2><p class="muted">Offices with the most directly registered vehicles</p></div><a class="text-link" href="{% url 'offices' %}">All offices →</a></div>
+<ol class="dashboard-ranking">{% for office in office_totals %}<li><a href="{% url 'vehicle_list' %}?office={{ office.office_id }}"><span>{{ office.office__name }} ({{ office.office__code }})</span><strong data-count-up="{{ office.total|unlocalize }}">{{ office.total }}</strong></a></li>{% empty %}<li>No vehicles assigned to offices.</li>{% endfor %}</ol>
+</section>
+<section class="panel" data-dashboard-box="category">
+<div class="section-head"><div><h2>Fleet by category</h2></div></div>
+<ul class="dashboard-ranking">{% for category in category_totals|slice:":5" %}<li><a href="{% url 'vehicle_list' %}?category={{ category.category|urlencode }}"><span>{{ category.category|default:"Not recorded" }}</span><strong>{{ category.total }}</strong></a></li>{% empty %}<li>No categories recorded.</li>{% endfor %}</ul>
+{% if category_totals|length > 5 %}
+<details class="dashboard-category-more"><summary>Show {{ category_totals|length|add:"-5" }} more categories</summary>
+<ul class="dashboard-ranking">{% for category in category_totals|slice:"5:" %}<li><a href="{% url 'vehicle_list' %}?category={{ category.category|urlencode }}"><span>{{ category.category|default:"Not recorded" }}</span><strong>{{ category.total }}</strong></a></li>{% endfor %}</ul>
+<button type="button" data-hide-categories hidden>Hide extra categories</button>
+</details>
+{% endif %}
+</section>
+<section class="panel" data-dashboard-box="transmission">
+<div class="section-head"><h2>Fleet by transmission</h2></div>
+<ul class="dashboard-ranking">{% for transmission in transmission_totals %}
+<li><a href="{% url 'vehicle_list' %}?transmission={{ transmission.transmission|urlencode }}"><span>{{ transmission.transmission|default:"Not recorded" }}</span><strong data-count-up="{{ transmission.total|unlocalize }}">{{ transmission.total }}</strong></a></li>
+{% empty %}<li>No vehicles registered.</li>{% endfor %}</ul>
+</section>
+<section class="panel table-panel dashboard-wide" data-dashboard-box="recent-vehicles"><div class="section-head"><div><h2>Recently registered</h2><p class="muted">Latest additions to the fleet</p></div><a class="button" href="{% url 'vehicle_list' %}">View register →</a></div>{% include "vehicle_table.html" %}</section>
+</div>
+{% endblock %}
+

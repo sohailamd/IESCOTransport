@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block content %}
+<div class="heading"><div><h1>{{ title }}</h1>{% if item %}<div class="vehicle-heading-title"><span class="muted">{{ item.registration_no }}</span><span class="pill vehicle-status status-{{ item.status|slugify }}">{{ item.status }}</span></div>{% elif description %}<p class="muted">{{ description }}</p>{% endif %}</div>{% if cancel %}<div class="actions"><a class="button" href="{% url cancel %}{% if vehicle_list_query %}?{{ vehicle_list_query }}{% endif %}">Back</a>{% if item and form %}<button class="primary" type="submit" form="main-edit-form">Save changes</button>{% endif %}</div>{% endif %}</div>
+{% if vehicle_actions %}<a class="text-link" href="{% url 'vehicle' item.pk %}">← Vehicle details</a>{% include "vehicle_actions.html" %}{% endif %}
+{% if active_vehicle_action %}
+<div class="actions">
+<a class="button" href="{% url 'vehicle_action' item.pk active_vehicle_action %}?format=print">Print</a>
+<a class="button" href="{% url 'vehicle_action' item.pk active_vehicle_action %}?format=pdf">Download PDF</a>
+</div>
+{% endif %}
+{% if legacy_fuel %}<p class="notice">This older entry stored an odometer reading of {{ editing_fuel.odometer_km }} km. You can edit its date, fuel, cost, and notes.</p>{% endif %}
+{% if form %}<form id="main-edit-form" method="post" enctype="multipart/form-data" class="panel field-stack">{% csrf_token %}{{ form.non_field_errors }}
+<div class="form-grid">{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}</div>
+{% if show_model_purpose %}{{ model_purposes|json_script:"model-purpose-values" }}<p><strong>Purpose of use</strong> <output id="model-purpose-preview" for="id_model">Not assigned</output></p>{% endif %}
+<div class="actions"><button class="primary" type="submit">Save changes</button>{% if editing_fuel %}<a class="button" href="{% url 'vehicle_action' item.pk 'fuel' %}">Cancel edit</a><button class="danger" type="submit" form="delete-fuel-entry">Delete entry</button>{% endif %}</div></form>{% endif %}
+{% if editing_fuel %}
+<form id="delete-fuel-entry" method="post" data-confirm="Delete this fuel and kilometre entry? The vehicle’s kilometre total will be recalculated.">
+{% csrf_token %}<input type="hidden" name="action" value="delete_fuel">
+</form>
+{% endif %}
+{% if vehicle_history_template %}{% include vehicle_history_template %}{% endif %}
+{% if delete_office %}
+<form method="post" class="panel account-security" data-confirm="Permanently delete {{ delete_office.name }}?">
+{% csrf_token %}
+<button type="submit" class="danger" name="action" value="delete_office">Delete office</button>
+</form>
+{% endif %}
+{% if account_security %}
+<section class="panel field-stack account-security" aria-labelledby="security-title">
+<div><h2 id="security-title">Two-factor authentication (2FA)</h2><p class="muted">Status: <strong>{% if mfa_enabled %}Enabled{% else %}Disabled{% endif %}</strong>. Use an authenticator code in addition to your password.</p></div>
+<form method="post" class="field-stack">{% csrf_token %}<input type="hidden" name="action" value="mfa_policy">
+<div class="form-grid">
+<label for="mfa-policy">Two-factor authentication<select id="mfa-policy" name="mfa"><option value="off" {% if not mfa_enabled %}selected{% endif %}>Disabled</option><option value="admin" {% if mfa_enabled %}selected{% endif %}>Enabled</option></select></label>
+<label for="security-password">Current password<input id="security-password" name="current_password" type="password" autocomplete="current-password" required></label>
+</div>
+<p class="muted">When enabling 2FA, you will be taken to authenticator setup. Disabling it keeps your existing authenticator enrollment for later use.</p>
+<div><button class="primary" type="submit">Save 2FA setting</button></div>
+</form></section>
+{% endif %}
+{% endblock %}

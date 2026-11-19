@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><div><h1>{{ title }}</h1>{% if account %}<p class="muted">{{ account.username }}</p>{% endif %}</div>
+{% if account %}<a class="button" href="{% url 'users' %}">Back</a>{% endif %}</div>
+<section class="panel">
+<h2>Permission roles</h2>
+<dl class="details">
+<div><dt>Viewer</dt><dd>View fleet records, files and reports, and download exports.</dd></div>
+<div><dt>Fleet editor</dt><dd>Viewer access plus changes to vehicles, offices, transfers and reminders.</dd></div>
+<div><dt>Administrator</dt><dd>Full access, including users, settings, imports, backups and the audit trail.</dd></div>
+</dl>
+</section>
+{% if account and account.pk == request.user.pk %}
+<section class="panel"><p>Your administrator permissions are managed by another administrator.</p></section>
+{% else %}
+<form class="panel field-stack" method="post">
+{% csrf_token %}{{ form.non_field_errors }}
+{% if not account %}<h2>Create user</h2>{% endif %}
+<div class="form-grid">{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div>
+<div><button class="primary" type="submit">{% if account %}Save permissions{% else %}Create user{% endif %}</button></div>
+</form>
+{% endif %}
+{% if accounts %}
+<section class="panel table-panel"><div class="section-head"><h2>User accounts</h2></div>
+<div class="table-scroll"><table><thead><tr><th>Username</th><th>Permission role</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>{% for member in accounts %}
+<tr><td>{{ member.username }}</td><td>{% if member.is_superuser %}Administrator{% else %}{{ member.securityprofile.get_fleet_role_display|default:"No fleet access" }}{% endif %}</td>
+<td>{{ member.is_active|yesno:"Active,Inactive" }}</td><td>{% if member.pk != request.user.pk %}<a class="button" href="{% url 'edit_user' member.pk %}">Edit permissions</a>{% else %}<span class="muted">Your account</span>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% endblock %}

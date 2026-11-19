@@ -1,0 +1,61 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><script>try{const root=document.documentElement;if(localStorage.getItem("iesco-theme")==="dark")root.dataset.theme="dark";if(localStorage.getItem("iesco-style")==="oasel")root.dataset.style="oasel";if(localStorage.getItem("iesco-sidebar")==="collapsed")root.dataset.sidebar="collapsed"}catch{}</script><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title|default:"Sign in" }} · {{ software_name }}</title>{% if software_logo %}<link rel="icon" href="data:image/png;base64,{{ software_logo }}">{% endif %}<link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
+<body class="{% if not request.user.is_authenticated %}anonymous{% endif %}">
+{% if request.user.is_authenticated %}
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="{% url 'dashboard' %}" aria-label="{{ software_name }} overview">{% include "brand_logo.html" %}<span class="brand-text">{{ software_name }}</span></a>
+<button class="icon sidebar-rail-toggle" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" title="Expand sidebar" aria-label="Expand sidebar">◫</button>
+<nav aria-label="Main navigation">
+<details class="nav-group" data-nav-group="workspace" {% if page != 'depreciation_calculations' and page != 'reports' and page != 'import_data' and page != 'audits' and page != 'backup' and page != 'setup' and page != 'users' %}open{% endif %}>
+<summary>Workspace</summary>
+{% if ai_search_enabled %}<a class="{% if page == 'ai_search' %}active{% endif %}" href="{% url 'ai_search' %}"><span aria-hidden="true">✧</span> AI Search</a>{% endif %}
+<a class="{% if page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span aria-hidden="true">◫</span> Overview</a>
+<a class="{% if page == 'vehicles' %}active{% endif %}" href="{% url 'vehicle_list' %}"><span aria-hidden="true">▤</span> Vehicle register</a>
+<a class="{% if page == 'offices' %}active{% endif %}" href="{% url 'offices' %}"><span aria-hidden="true">▦</span> Offices</a>
+<a class="{% if page == 'auctions' %}active{% endif %}" href="{% url 'auction_list' %}"><span aria-hidden="true">&#9671;</span> Auctioned</a>
+<a class="{% if page == 'transfers' %}active{% endif %}" href="{% url 'transfers' %}"><span aria-hidden="true">⇄</span> Transfers</a>
+<a class="{% if page == 'reminders' %}active{% endif %}" href="{% url 'reminders' %}"><span aria-hidden="true">◷</span> Reminders</a>
+</details>
+<details class="nav-group" data-nav-group="administration" {% if page == 'depreciation_calculations' or page == 'reports' or page == 'import_data' or page == 'audits' or page == 'backup' or page == 'setup' or page == 'users' %}open{% endif %}>
+<summary>Administration</summary>
+<a class="{% if page == 'depreciation_calculations' %}active{% endif %}" href="{% url 'depreciation_calculations' %}"><span aria-hidden="true">▧</span> Depreciation calculations</a>
+<a class="{% if page == 'reports' %}active{% endif %}" href="{% url 'reports' %}"><span aria-hidden="true">▥</span> Reports</a>
+{% if request.user.is_superuser %}
+<a class="{% if page == 'import_data' %}active{% endif %}" href="{% url 'import_data' %}"><span aria-hidden="true">↑</span> Import data</a>
+<a class="{% if page == 'audits' %}active{% endif %}" href="{% url 'audits' %}"><span aria-hidden="true">◉</span> Audit trail</a>
+<a class="{% if page == 'backup' %}active{% endif %}" href="{% url 'backup' %}"><span aria-hidden="true">◇</span> Backup</a>
+<details class="settings-submenu" {% if page == 'setup' %}open{% endif %}>
+<summary class="{% if page == 'setup' %}active{% endif %}"><span aria-hidden="true">⚙</span> Settings</summary>
+<div class="settings-submenu-links">
+<a href="{% url 'ai_connection' %}">AI connection</a>
+<a href="{% url 'setup_section' 'general' %}">General settings</a>
+<a href="{% url 'vehicle_detail_settings' %}">Vehicle details</a>
+<a href="{% url 'vehicle_dropdown_settings' %}">Dropdown options</a>
+<a href="{% url 'setup_section' 'office-types' %}">Office types</a>
+<a href="{% url 'setup_section' 'model-purposes' %}">Purpose by model</a>
+<a href="{% url 'setup_section' 'appearance' %}">Appearance</a>
+<a href="{% url 'setup_section' 'branding' %}">Software branding</a>
+<a href="{% url 'setup_section' 'depreciation' %}">Depreciation policies</a>
+<a href="{% url 'setup_section' 'tax-rates' %}">Token tax rates</a>
+<a href="{% url 'password' %}">Password &amp; security</a>
+<a href="{% url 'mfa' %}">Authenticator</a>
+</div></details>
+<a class="{% if page == 'users' %}active{% endif %}" href="{% url 'users' %}"><span aria-hidden="true">♙</span> Users &amp; permissions</a>
+{% endif %}
+{% if not request.user.is_superuser %}<a href="{% url 'password' %}"><span aria-hidden="true">⌑</span> Change password</a>{% endif %}
+</details>
+</nav>
+<div class="side-user"><span class="avatar" title="{{ request.user.username }}">{{ request.user.username|first|upper }}</span><span>{{ request.user.username }}<small>{% if request.user.is_superuser %}Administrator{% elif request.fleet_can_edit %}Fleet editor{% else %}Viewer{% endif %}</small></span><form action="{% url 'signout' %}" method="post" data-signout-form><input type="hidden" name="return_to" value="{{ request.get_full_path }}">{% csrf_token %}<button class="icon" title="Sign out" aria-label="Sign out">↪</button></form></div>
+</aside>
+<header class="topbar"><button class="icon menu" data-menu aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">☰</button><button class="icon sidebar-toggle" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" title="Toggle sidebar" aria-label="Toggle sidebar">◫</button><div class="crumb">Fleet workspace <span> / </span> {{ title }}</div>
+<div class="top-actions">
+<form class="global-search" role="search" action="{% url 'vehicle_list' %}"><span aria-hidden="true">⌕</span><input id="quick-search" name="q" aria-label="Search fleet" placeholder="Search fleet…" autocomplete="off" aria-controls="search-results"><kbd>Ctrl K</kbd><div id="search-results" class="search-results" hidden></div></form>
+{% if request.fleet_can_edit %}<a class="primary theme-quick-add" href="{% url 'vehicle_new' %}">＋ Register vehicle</a>{% endif %}<a class="icon" href="{% url 'reminders' %}" aria-label="Reminders" title="Reminders">◷</a><button class="icon" type="button" data-theme-toggle aria-label="Switch color theme" title="Switch color theme">☼</button>
+</div></header>
+{% endif %}
+<main id="main">
+{% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body></html>

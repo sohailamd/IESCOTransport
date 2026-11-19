@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load l10n report_links %}{% block content %}
+<div class="heading"><h1>Summary</h1></div>
+{% include "report_filters.html" %}
+<section class="panel table-panel summary-report">
+<div class="section-head"><div class="summary-masthead"><div class="summary-print-logo">{% include "brand_logo.html" %}</div><div><h2>{{ report_title }}</h2><p class="muted">Vehicle age in {{ year|unlocalize }}</p></div></div>
+<div class="actions"><a class="button" href="?{{ params }}&amp;format=xlsx">Excel</a><a class="button" href="?{{ params }}&amp;format=pdf">PDF</a><a class="button" href="?{{ params }}&amp;format=csv">CSV</a><button type="button" data-print>Print</button></div></div>
+<div class="table-scroll"><table class="age-summary"><thead>
+<tr><th scope="col" rowspan="2">Vehicle model</th>{% for label, age in columns %}<th scope="col">{{ label }}</th>{% endfor %}<th scope="col" rowspan="2">Total</th></tr>
+<tr>{% for label, age in columns %}<th>{{ age }}</th>{% endfor %}</tr></thead>
+{% for purpose, models, subtotal in sections %}<tbody>
+<tr class="summary-group"><th scope="rowgroup" colspan="{{ column_count }}">{{ purpose }}</th></tr>
+{% for model, counts in models %}<tr><th scope="row">{% summary_model_url request model purpose as model_url %}<a class="table-link" href="{{ model_url }}">{{ model }}</a></th>{% for count in counts %}<td>{% if zero_as_dash and count == 0 %}-{% else %}{{ count }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+<tr class="summary-total"><th scope="row">Sub-total</th>{% for count in subtotal %}<td>{% if zero_as_dash and count == 0 %}-{% else %}{{ count }}{% endif %}</td>{% endfor %}</tr>
+</tbody>{% empty %}<tbody><tr><td colspan="{{ column_count }}" class="empty-row">No matching vehicles.</td></tr></tbody>{% endfor %}
+<tfoot><tr class="summary-total"><th scope="row">Grand total</th>{% for count in total %}<td>{% if zero_as_dash and count == 0 %}-{% else %}{{ count }}{% endif %}</td>{% endfor %}</tr></tfoot>
+</table></div></section>
+{% endblock %}

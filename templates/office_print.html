@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<section class="panel report-print"><div class="section-head"><div class="report-brand">{% include "brand_logo.html" %}<strong>{{ software_name }}</strong></div><div class="actions">{% if back_url %}<a class="button" href="{{ back_url }}">Back</a>{% endif %}<button type="button" data-print class="print-control">Print</button></div></div>
+<h1>{{ title }}</h1><p>{{ metadata|join:" · " }}</p>
+{% if vehicle_summary %}<dl class="details vehicle-print-summary">{% for label, value in vehicle_summary %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+<table><thead><tr>{% for column in headers %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr>{% for value in row %}<td>{{ value|default_if_none:"—" }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ headers|length }}">No records.</td></tr>{% endfor %}
+</tbody></table></section>{% endblock %}

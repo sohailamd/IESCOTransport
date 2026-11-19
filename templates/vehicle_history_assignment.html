@@ -1,0 +1,2 @@
+{% load system_dates %}
+<section class="panel"><h2>Assignment history</h2><ul class="record-list">{% for row in assignments %}<li><span><b>{{ row.name }}</b><small>{{ row.designation }} · {{ row.office.name }}{% if row.cnic_last4 %} · CNIC ••••{{ row.cnic_last4 }}{% endif %}{% if row.note %} · {{ row.note }}{% endif %}</small></span><span>{{ row.start_date|system_date }} – {{ row.end_date|system_date|default:"Active" }}</span></li>{% empty %}<li class="muted">No assignments recorded.</li>{% endfor %}</ul></section>

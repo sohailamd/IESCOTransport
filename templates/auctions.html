@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load system_dates %}{% block content %}
+<div class="heading"><h1>{{ title }}</h1><div class="actions">{% if request.fleet_can_edit %}<a class="button primary" href="{% url 'auction_select' %}">Record auction</a>{% endif %}<a class="button" href="?{{ export_query }}{% if export_query %}&amp;{% endif %}format=pdf">Download summary PDF</a></div></div>
+<section class="panel table-panel"><form class="filters" method="get">{{ filter_form.non_field_errors }}{% for field in filter_form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}<button>Apply filters</button></form><div class="table-scroll"><table>
+<thead><tr><th>Registration</th><th>Vehicle</th><th>Office</th><th>Auction date</th><th>Purchaser</th>{% if request.fleet_can_edit %}<th>Contact details</th>{% endif %}</tr></thead>
+<tbody>{% for row in rows %}<tr>
+<td>{% if not row.vehicle.is_deleted %}<a class="table-link" href="{% url 'vehicle' row.vehicle_id %}#auction">{{ row.vehicle.registration_no }}</a>{% else %}{{ row.vehicle.registration_no }}{% endif %}{% include "registration_year.html" with vehicle=row.vehicle %}</td>
+<td>{{ row.vehicle.make }} {{ row.vehicle.model }}</td><td>{{ row.vehicle.office.name }}</td>
+<td>{{ row.auction_date|system_date }}</td><td>{{ row.purchaser_name }}</td>{% if request.fleet_can_edit %}<td>{{ row.contact_display|default:"—"|linebreaksbr }}</td>{% endif %}
+</tr>{% empty %}<tr><td colspan="{% if request.fleet_can_edit %}6{% else %}5{% endif %}" class="empty-row">No auctions recorded.</td></tr>{% endfor %}</tbody>
+</table></div>{% include "pagination.html" %}</section>
+{% endblock %}

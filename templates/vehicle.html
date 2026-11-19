@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load system_dates %}{% load l10n %}{% block content %}
+<div class="heading"><div><a class="text-link" href="{% url 'vehicle_list' %}{% if request.GET.list_query %}?{{ request.GET.list_query }}{% endif %}">← Vehicle register</a><div class="vehicle-heading-title"><h1>{{ item.registration_no }}</h1><span class="pill vehicle-status status-{{ item.status|slugify }}">{{ item.status }}</span></div>{% include "registration_year.html" with vehicle=item %}<p class="muted">{{ item.make }} {{ item.model }} · {{ item.office.name }}</p></div><div class="actions"><a class="button" href="{% url 'vehicle_list' %}{% if request.GET.list_query %}?{{ request.GET.list_query }}{% endif %}">← Back</a>{% if request.fleet_can_edit %}<a class="primary" href="{% url 'vehicle_edit' item.pk %}{% if request.GET.list_query %}?list_query={{ request.GET.list_query|urlencode:'' }}{% endif %}">Edit vehicle</a>{% endif %}</div></div>
+{% include "vehicle_actions.html" %}
+<details class="panel office-export vehicle-download">
+<summary>Download vehicle PDF</summary>
+<form method="post" class="field-stack">
+{% csrf_token %}
+<fieldset><legend>Vehicle fields</legend><div class="office-columns">
+{% for key, label in report_fields %}<label><input type="checkbox" name="field" value="{{ key }}" {% if key in pdf_fields %}checked{% endif %}> {{ label }}</label>{% endfor %}
+</div></fieldset>
+<fieldset><legend>Photos and history</legend><div class="office-columns">
+{% for key, label in report_sections.items %}<label><input type="checkbox" name="section" value="{{ key }}" {% if key in pdf_sections %}checked{% endif %}> {{ label }}</label>{% endfor %}
+</div></fieldset>
+<div class="actions"><button class="primary" name="action" value="vehicle_pdf">Download PDF</button><button name="action" value="save_vehicle_pdf">Save PDF settings</button></div>
+</form>
+</details>
+<div class="dashboard-grid vehicle-profile-grid"><section class="panel"><h2>Vehicle details</h2>
+{% for group_title, entries in grouped_vehicle_details %}<section class="vehicle-detail-group"><h3>{{ group_title }}</h3><dl class="details vehicle-spec-grid">{% for label, value in entries %}<div><dt>{{ label }}</dt><dd>{{ value|default_if_none:"—"|localize|linebreaksbr }}</dd></div>{% endfor %}</dl></section>{% endfor %}</section>
+<div class="vehicle-profile-media">
+{% include "vehicle_odometer.html" %}
+<section class="panel"><h2>Photos and documents</h2><div class="photo-list">{% for photo in photos %}<img src="{% url 'attachment' photo.pk %}" alt="{{ photo.label }}">{% endfor %}</div><ul class="record-list">{% for file in files %}<li><a href="{% url 'attachment' file.pk %}">{{ file.label }}</a><span>{{ file.get_kind_display }}{% if file.expiry %} · {{ file.expiry|system_date }}{% endif %}</span></li>{% empty %}<li class="muted">No documents uploaded.</li>{% endfor %}</ul></section></div></div>
+<section class="panel field-stack"><h2>Depreciation valuation</h2>{% if depreciation_result.ready %}<p class="muted">{{ depreciation_result.method }} · As of {{ depreciation_result.as_of }} · Completed months: {{ depreciation_result.months }}</p><dl class="details"><div><dt>Starting value</dt><dd>PKR {{ depreciation_result.basis }}</dd></div><div><dt>Depreciation to date</dt><dd>PKR {{ depreciation_result.depreciation }}</dd></div><div><dt>Current book value</dt><dd>PKR {{ depreciation_result.book }}</dd></div><div><dt>Salvage value</dt><dd>PKR {{ depreciation_result.salvage }}</dd></div><div><dt>Calculation start date</dt><dd>{{ depreciation_result.start }}</dd></div>{% if depreciation_result.monthly %}<div><dt>Monthly depreciation</dt><dd>PKR {{ depreciation_result.monthly }}</dd></div>{% endif %}</dl>{% else %}<p>Complete the following to calculate depreciation:</p><ul>{% for message in depreciation_result.missing %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}{% if request.user.is_superuser %}<a class="button" href="{% url 'setup_section' 'depreciation' %}">Depreciation policies</a>{% endif %}</section>
+{% include "vehicle_history_transfer.html" %}
+<div class="dashboard-grid">{% include "vehicle_history_status.html" %}
+{% include "vehicle_history_assignment.html" %}</div>
+{% if not auction %}<section class="panel"><h2>Vehicle reminders</h2><ul class="record-list">{% for row in reminders %}<li><span><b>{{ row.title }}</b><small>{{ row.priority }}{% if row.completed_on %} · Completed {{ row.completed_on|system_date }}{% endif %}</small></span>{{ row.due_date|system_date }}</li>{% empty %}<li class="muted">No manual reminders.</li>{% endfor %}</ul></section>{% endif %}
+{% if request.fleet_can_edit and not auction %}<form method="post" action="{% url 'archive' item.pk %}" data-confirm="Archive this vehicle and remove it from the active register?">{% csrf_token %}<button class="danger">Archive vehicle</button></form>{% endif %}
+{% if auction or request.fleet_can_edit %}
+<section class="panel" id="auction"><div class="section-head"><h2>Auction details</h2>{% if request.fleet_can_edit %}{% if auction or can_record_auction %}<a class="button" href="{% url 'auction_edit' item.pk %}">{% if auction %}Edit auction details{% else %}Record auction{% endif %}</a>{% else %}<span class="muted">Only Off Road vehicles can be auctioned.</span>{% endif %}{% endif %}</div>
+{% if auction %}<dl class="details"><div><dt>Auction date</dt><dd>{{ auction.auction_date|system_date }}</dd></div><div><dt>Purchaser name</dt><dd>{{ auction.purchaser_name }}</dd></div>{% if request.fleet_can_edit %}<div><dt>Contact details</dt><dd>{{ auction_contact|default:"â€”"|linebreaksbr }}</dd></div><div><dt>Note</dt><dd>{{ auction.note|default:"â€”"|linebreaksbr }}</dd></div>{% endif %}</dl>{% else %}<p class="muted">No auction recorded.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

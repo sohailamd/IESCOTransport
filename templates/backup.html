@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<div class="heading"><div><h1>{{ title }}</h1><p class="muted">Download an encrypted copy of the database and private vehicle files.</p></div></div>
+<section class="panel narrow"><h2>Download backup</h2><p>Keep the archive on an encrypted external drive and store the application encryption key separately. Both are required to restore the fleet.</p><form method="post">{% csrf_token %}<button class="primary">↓ Create encrypted backup</button></form></section>{% endblock %}

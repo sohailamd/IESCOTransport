@@ -1,0 +1,5 @@
+<label>Purpose of use<select name="purpose_of_use">
+<option value="__all__">All purposes</option>
+<option value="" {% if "purpose_of_use" in request.GET and not request.GET.purpose_of_use %}selected{% endif %}>Not recorded</option>
+{% for purpose in purpose_options %}<option value="{{ purpose }}" {% if request.GET.purpose_of_use == purpose %}selected{% endif %}>{{ purpose }}</option>{% endfor %}
+</select></label>

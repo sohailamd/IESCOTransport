@@ -1,0 +1,9 @@
+Django>=5.2,<5.3
+argon2-cffi
+django-otp
+Pillow
+reportlab
+openpyxl
+cryptography
+qrcode
+waitress

@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load system_dates %}{% load l10n currency %}{% block content %}<div class="heading"><h1>{{ title }}</h1></div>
+{% if settings_section == 'appearance' %}
+<section class="panel field-stack" id="appearance">
+<h2>Appearance</h2>
+<div class="form-grid">
+<label>Theme<select data-style-setting><option value="classic">Classic</option><option value="oasel">Oasel inspired</option></select></label>
+<label>Color mode<select data-mode-setting><option value="light">Light</option><option value="dark">Dark</option></select></label>
+</div>
+<label class="dashboard-edit-setting"><input type="checkbox" data-dashboard-edit-setting> Enable dashboard layout editing</label>
+<p class="muted">Show controls to move dashboard panels and cards. Choose Done editing on the dashboard to hide them again.</p>
+<p class="muted" data-theme-feedback role="status">Appearance preferences are saved in this browser.</p>
+</section>
+{% endif %}
+{% if settings_section == 'branding' %}
+<form method="post" enctype="multipart/form-data" class="panel field-stack" id="branding">
+{% csrf_token %}<input type="hidden" name="action" value="branding">
+<h2>Software branding</h2>
+<p class="muted">The name and logo appear throughout the app and on reports. Upload a PNG or JPEG up to 2 MB.</p>
+{% if software_logo %}{% include "brand_logo.html" %}{% endif %}
+{{ brand_form.non_field_errors }}
+<div class="form-grid">{% for field in brand_form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<div><button class="primary">Save branding</button></div>
+</form>
+{% endif %}
+{% if settings_section == 'general' %}
+<form method="post" class="panel field-stack" id="application-settings">{% csrf_token %}{{ form.non_field_errors }}<h2>Application settings</h2><div class="form-grid">{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><div><button class="primary">Save settings</button></div></form>
+{% endif %}
+{% if settings_section == 'office-types' %}
+<section class="panel field-stack" id="office-types">
+<h2>Office types</h2>
+<p class="muted">Renaming updates matching offices. Deleting removes the dropdown choice and preserves existing offices.</p>
+<form method="post" class="filters">{% csrf_token %}<input type="hidden" name="action" value="office_type"><label>New office type<input name="value" maxlength="30" required></label><button name="operation" value="add" class="primary">Add office type</button></form>
+{% for value, count in office_types %}<form method="post" class="filters">{% csrf_token %}<input type="hidden" name="action" value="office_type"><input type="hidden" name="original" value="{{ value }}"><label>Office type<input name="value" value="{{ value }}" maxlength="30" required></label><span>{{ count }} office{{ count|pluralize }}</span><button name="operation" value="edit">Save changes</button><button name="operation" value="delete" onclick="this.form.elements.value.value=this.form.elements.original.value" class="danger">Delete</button></form>{% endfor %}
+</section>
+{% endif %}
+{% if settings_section == 'model-purposes' %}
+<section class="panel field-stack" id="model-purposes">
+<h2>Purpose of use by model</h2>
+<p class="muted">Saving a purpose updates every vehicle with that model.</p>
+<form method="post" class="filters">{% csrf_token %}<input type="hidden" name="action" value="model_purpose">
+<label>Model<select name="model" required><option value="">Select model</option>{% for model, purpose in model_purpose_rows %}<option value="{{ model }}">{{ model }}{% if purpose %} ({{ purpose }}){% endif %}</option>{% endfor %}</select></label>
+<label>Purpose of use<select name="purpose"><option value="">Not assigned</option>{% for purpose in purpose_choices %}<option>{{ purpose }}</option>{% endfor %}</select></label>
+<button class="primary">Save model purpose</button></form>
+</section>
+
+{% endif %}
+{% if settings_section == 'depreciation' %}
+<section class="panel" id="depreciation"><div class="section-head"><div><h2>Depreciation policies</h2><p class="muted">Create one policy with Apply to all vehicles checked to cover the fleet. The latest effective fleet-wide policy takes priority. Missing purchase values or dates still need to be completed.</p></div><a class="button" href="{% url 'policy_new' 'depreciation' %}">＋ Add policy</a></div><ul class="record-list">{% for row in depreciation %}<li><span><a class="table-link" href="{% url 'policy' 'depreciation' row.pk %}">{% if row.category == '*' %}All vehicles{% else %}{{ row.category }}{% endif %}</a><small>{{ row.get_method_display }} · {{ row.get_salvage_rule_display }} salvage</small></span><div class="actions"><span>{{ row.effective_from|system_date }}</span><form method="post" action="{% url 'policy' 'depreciation' row.pk %}" data-confirm="Delete this depreciation policy?">{% csrf_token %}<button class="danger" name="action" value="delete_policy">Delete</button></form></div></li>{% empty %}<li class="muted">No category policies configured.</li>{% endfor %}</ul></section>
+{% endif %}
+{% if settings_section == 'tax-rates' %}
+<section class="panel" id="tax-rates"><div class="section-head"><div><h2>Token tax rates</h2><p class="muted">Enter approved rates with their effective dates, due-date rules and late fees.</p></div><a class="button" href="{% url 'policy_new' 'tax' %}">＋ Add rate</a></div><ul class="record-list">{% for row in rates %}<li><span><a class="table-link" href="{% url 'policy' 'tax' row.pk %}">{{ row.jurisdiction }} · {{ row.category }}</a><small>{{ row.get_period_display }} · {{ row.get_basis_display }} · {{ row.source_reference }}</small></span><div class="actions"><span>PKR {{ row.amount|money }} · {{ row.effective_from|system_date }}</span><form method="post" action="{% url 'policy' 'tax' row.pk %}" data-confirm="Delete this token tax rate?">{% csrf_token %}<button class="danger" name="action" value="delete_policy">Delete</button></form></div></li>{% empty %}<li class="muted">No token tax rates configured.</li>{% endfor %}</ul></section>{% endif %}{% endblock %}
